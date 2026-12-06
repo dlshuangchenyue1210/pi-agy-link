@@ -11,31 +11,41 @@ import { parseEffortUnsupported } from './adapter.ts'
 import { EFFORT_SUFFIXES, REASONING_EFFORTS } from '../common/reasoning.ts'
 
 const ALIASES: Readonly<Record<string, string>> = {
-  flash: 'gemini',
-  pro: 'gemini',
-  gemini: 'gemini',
-  sonnet: 'claude',
-  opus: 'claude',
+  // `flash` / `pro` used to resolve to the bare `gemini` prefix. Once the 3.x
+  // Flash line was retired the natural-order "newest" pick under that prefix
+  // became `gemini-pro-orchestrator-neon`, so saying "flash" silently started
+  // an orchestrator run. Map each alias onto the family it actually means.
+  flash: 'gemini-4-hydrogen',
+  pro: 'gemini-4-carbon',
+  hydrogen: 'gemini-4-hydrogen',
+  carbon: 'gemini-4-carbon',
+  neon: 'gemini-4-neon',
+  gemini: 'gemini-4',
+  sonnet: 'claude-sonnet',
+  opus: 'claude-opus',
   claude: 'claude',
   'gpt-oss': 'gpt-oss',
   oss: 'gpt-oss',
 }
 
 /**
- * Split a model word into (base, effort): `"gemini-3.8-flash high"`,
- * `"gemini-high"` and `"hydrogen extra"` all carry a level. The effort list is
+ * Split a model word into (base, effort): `"hydrogen high"`,
+ * `"gemini-high"` and `"carbon extra"` all carry a level. The effort list is
  * the canonical one (common/reasoning.ts), longest suffix first, so `xhigh`
  * is never read as `high`.
  */
 function splitAskQuery(input: string): { base: string; effort?: string } {
-  const q = input.trim().toLowerCase()
-  const prefix = ALIASES[q] ?? q.replace(/\s+/g, '-')
+  const q = input.trim().toLowerCase().replace(/\s+/g, '-')
+  // Strip the effort BEFORE consulting ALIASES. Doing it the other way round
+  // meant `"flash high"` never hit the alias table (the whole string is not a
+  // key), so the bare `flash` word fell through to the default model.
   for (const eff of EFFORT_SUFFIXES) {
-    if (q.endsWith(' ' + eff) || q.endsWith('-' + eff)) {
-      return { base: prefix.slice(0, -(eff.length + 1)), effort: eff }
+    if (q.endsWith('-' + eff)) {
+      const head = q.slice(0, -(eff.length + 1))
+      return { base: ALIASES[head] ?? head, effort: eff }
     }
   }
-  return { base: prefix }
+  return { base: ALIASES[q] ?? q }
 }
 
 /** The effort a model word asks for, if any (`"hydrogen extra"` → `xhigh`). */
@@ -56,12 +66,21 @@ export function resolveAskModel(
   const ids = catalog.models.map((m) => m.id)
   if (ids.includes(q)) return q
   const { base } = splitAskQuery(q)
-  const candidates = ids.filter((id) => id.startsWith(base))
-  if (candidates.length === 0) return defaultModel !== '' ? defaultModel : q
-  const sorted = candidates.slice().sort(compareNatural)
   // Catalog ids are already folded (base + efforts), so the newest matching
   // base IS the answer; the level travels separately as --effort.
-  return sorted[sorted.length - 1] ?? q
+  const newest = (candidates: readonly string[]): string | undefined =>
+    candidates.length === 0 ? undefined : candidates.slice().sort(compareNatural).at(-1)
+  let hit = newest(ids.filter((id) => id.startsWith(base)))
+  if (hit === undefined && base.includes('-')) {
+    // The catalog may predate the family this alias names (an agy build that
+    // still ships 3.x Flash, for instance). Fall back to the family ROOT so the
+    // alias keeps working there, but never let a bare family word land on an
+    // orchestrator role model — that silently changes what the run does.
+    const root = base.slice(0, base.indexOf('-'))
+    hit = newest(ids.filter((id) => id.startsWith(root) && !id.includes('orchestrator')))
+  }
+  if (hit === undefined) return defaultModel !== '' ? defaultModel : q
+  return hit
 }
 
 function compareNatural(a: string, b: string): number {

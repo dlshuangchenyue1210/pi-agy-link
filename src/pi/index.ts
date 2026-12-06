@@ -11,6 +11,8 @@ import { cacheMetrics, formatCacheReport } from '../host/cache-metrics.ts'
 import { MIN_AGY_VERSION, compareVersions, parseVersion, probeProcess } from '../host/runner.ts'
 import { defineAgyMirrorTool } from '../provider/mirror/definition.ts'
 import { defineAgyImageTool } from '../host/image-tool.ts'
+import { resolveAskModel, resolveAskEffort } from '../host/ask-tool.ts'
+import type { Catalog } from '../domain/models/parse.ts'
 import { mergeCatalogWithQuotaModels, quotaCatalogForAccount } from '../domain/models/quota-catalog.ts'
 import { sanitizeCatalogEntries } from '../host/models.ts'
 import { modelMatches } from '../common/pool-types.ts'
@@ -107,6 +109,13 @@ function resolveAllCatalogModels(services: ReturnType<typeof createHostServices>
     mergeCatalogWithQuotaModels(sanitizeCatalogEntries(baseCatalog).entries, quotaModels),
   ).entries
 }
+
+/**
+ * Default model for `agy_ask` when the caller names none. It must stay a LIVE
+ * agy id: the 3.x Flash line was retired, and a dead default makes every
+ * model-less call fail before the request leaves the host.
+ */
+const DEFAULT_ASK_MODEL = 'gemini-4-hydrogen-medium'
 
 function mapCatalogToPiModels(services: ReturnType<typeof createHostServices>) {
   const cfg = services.getConfig()
@@ -1027,7 +1036,7 @@ export default function (pi: ExtensionAPI): void {
       type: 'object',
       properties: {
         prompt: { type: 'string', description: 'Prompt to send to agy' },
-        model: { type: 'string', description: 'Optional model alias or slug (e.g. flash, pro, gemini-3.6-flash)' },
+        model: { type: 'string', description: 'Optional model alias or slug (e.g. flash, pro, hydrogen, gemini-4-hydrogen-medium)' },
       },
       required: ['prompt'],
     } as any,
@@ -1035,10 +1044,22 @@ export default function (pi: ExtensionAPI): void {
       const poolData = services.pool.getPoolData()
       const activeId = services.pool.getActiveAccountId('google') ?? poolData.lastActiveAccountId ?? poolData.primaryAccountId
       const acc = activeId ? services.pool.getAccount(activeId) : undefined
+      // Resolve aliases (`flash`, `pro`, `hydrogen`) against the live catalog
+      // instead of passing the word through verbatim.
+      const catalog: Catalog = {
+        source: 'discovered',
+        models: resolveAllCatalogModels(services),
+        discoveredAt: Date.now(),
+      }
+      const model = resolveAskModel(params.model ?? '', catalog, DEFAULT_ASK_MODEL)
+      // `"flash high"` splits into a model + an effort; carrying the effort
+      // through keeps the parsed level from being silently dropped.
+      const effort = resolveAskEffort(params.model ?? '')
       let out = ''
       for await (const chunk of services.adapter.stream({
         provider: AGY_PROVIDER_ID,
-        model: params.model || 'gemini-3.6-flash',
+        model,
+        ...(effort !== undefined ? { reasoningEffort: effort as any } : {}),
         messages: [{ role: 'user', content: [{ type: 'text', text: params.prompt }] }] as any,
         sessionId: `agy_ask_${Date.now()}` as any,
       })) {

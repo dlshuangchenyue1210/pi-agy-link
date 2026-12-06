@@ -199,7 +199,7 @@ export const es: AgyDictionary = {
   'config.image': 'Generación de imagen',
   'config.imageDesc': 'generate_image nativo de agy; headless con dsh-agy-image, usando el mismo pool de cuentas y rotando ante fallos de cuota/región',
   'config.imageModel': 'Modelo de imagen',
-  'config.imageModelDesc': 'Modelo que impulsa generate_image / image-generator; auto prefiere Gemini 4 Hydrogen (o Gemini 3.8 Flash)',
+  'config.imageModelDesc': 'Modelo que impulsa generate_image / image-generator; auto prefiere Gemini 4 Hydrogen (solo recurre a Flash si el catálogo es anterior a la retirada de Gemini 3.x y aún lo lista)',
   'config.imageEffort': 'Esfuerzo de imagen',
   'config.imageEffortDesc': 'Esfuerzo para planificar y revisar la imagen; medium por defecto (equilibrado), high/xhigh tardan más',
   'config.imageCopy': 'Copiar comando',

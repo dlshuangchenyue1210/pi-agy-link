@@ -36,12 +36,15 @@ export function resolveImageTarget(
   override?: { model?: string; effort?: string },
   catalog?: ImageCatalogLike,
 ): ImageTarget {
-  // Hydrogen is the workhorse on every plan since Antigravity retired
-  // `gemini-3.8-flash` (2026-11-30). Only a *discovered* catalog that does not
-  // list it can justify Flash: that catalog belongs to an agy build from before
-  // the retirement, where Flash is still a live id.
+  // Hydrogen is the workhorse on every plan since Antigravity retired the
+  // whole Gemini 3.x line. Flash may only be picked by a *discovered* catalog
+  // from an agy build older than that retirement, and only when that same
+  // catalog still ADVERTISES Flash — otherwise both ids are dead and we would
+  // hand the bridge a model it does not have.
   const flashOnlyCatalog =
-    catalog?.source === 'discovered' && !catalog.models.some((m) => m.id === PREFERRED_GEMINI_HYDROGEN)
+    catalog?.source === 'discovered' &&
+    !catalog.models.some((m) => m.id === PREFERRED_GEMINI_HYDROGEN) &&
+    catalog.models.some((m) => m.id === PREFERRED_GEMINI_FLASH)
   const autoModel = flashOnlyCatalog ? PREFERRED_GEMINI_FLASH : PREFERRED_GEMINI_HYDROGEN
   const model = (override?.model ?? cfg.imageModel ?? '').trim() ||
     (cfg.defaultModel ?? '').trim() ||

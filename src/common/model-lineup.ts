@@ -15,36 +15,24 @@
 //      a string literal repeated across features, which drifted every time a
 //      model was retired.
 //
-// Ground truth (verified against `agy models`, agy 1.5.18, 2026-11-26; the
-// ACP `models.availableModels` payload lists the same 33 ids):
+// Ground truth (verified against `agy models`, agy 1.5.25, 2026-12-06):
 //
-//   gemini-4-carbon-low|-medium|-high          Gemini 4 Carbon (Pro/Ultra)
-//   gemini-4-neon-low|-medium|-high|-xhigh     Gemini 4 Neon
-//   gemini-4-hydrogen-low|-medium|-high        Gemini 4 Hydrogen (all plans; `xhigh` retired in 1.5.18)
-//   gemini-4-argon-low|-medium|-high           Gemini 4 Argon
-//   gemini-3.8-flash-low|-medium|-high         Gemini 3.8 Flash
-//   gemini-3.7-flash-low|-medium|-high         Gemini 3.7 Flash (back on 1.5.18)
-//   gemini-3.6-flash-low|-medium|-high         Gemini 3.6 Flash (back on 1.5.18)
-//   gemini-3.1-pro-low|-high                   Gemini 3.1 Pro (back on 1.5.18)
-//   claude-opus-5-5-low|-medium|-high|-max     Claude Opus 5.5 (`max` new in 1.5.18)
-//   claude-sonnet-5-5-low|-medium|-high|-max   Claude Sonnet 5.5 (`max` new in 1.5.18)
-//   gemini-pro-orchestrator                    Orchestrator
+//   gemini-4-neon-low|-medium|-high|-xhigh      Gemini 4 Neon
+//   gemini-4-carbon-low|-medium|-high           Gemini 4 Carbon (Pro/Ultra)
+//   gemini-4-hydrogen-low|-medium|-high|-xhigh  Gemini 4 Hydrogen (every plan)
+//   gemini-pro-orchestrator-neon                Orchestrator (Neon)
+//   gemini-pro-orchestrator                     Orchestrator (Carbon)
+//   gemini-pro-orchestrator-argon               Orchestrator (Argon)
+//   claude-opus-5-5-low|-medium|-high           Claude Opus 5.5
+//   claude-sonnet-5-5-low|-medium|-high         Claude Sonnet 5.5
 //
-// Retired between 1.5.17 and 1.5.18: `gemini-pro-orchestrator-neon`,
-// `gemini-pro-orchestrator-argon` and `gpt-oss-120b-medium`. `PREFERRED_OPENAI`
-// still names the GPT-OSS id on purpose: it is what the plugin reaches for WHEN
-// a catalog offers that family, and it is validated against the live catalog
-// first, so it does not depend on being in this mirror.
+// The ENTIRE Gemini 3.x line is gone: `gemini-3.6-flash`, `gemini-3.7-flash`,
+// `gemini-3.8-flash` and `gemini-3.1-pro` were retired, along with
+// `gemini-4-argon` and `gpt-oss-120b`. Nothing live may name them any more —
+// `PREFERRED_GEMINI_FLASH` survives below ONLY as a legacy rewrite target for
+// persisted state and old transcripts, never as a live pick.
 //
 // The Claude 4.6 line is retired upstream.
-//
-// 2026-11-30: Antigravity retired `gemini-3.8-flash`, `gemini-4-argon`,
-// `gpt-oss-120b` and the Claude 4.6 line, and the catalog probed on the
-// reporting machine now lists `gemini-4-hydrogen` alone. `DEFAULT_FALLBACK_MODELS`
-// is deliberately NOT pruned to that single id: it is read only after discovery
-// has already failed, and one observation cannot tell a Pro-tier catalog from
-// the whole reachable lineup (Carbon / Neon may appear on higher tiers). What
-// did move is the PREFERRED side — see `PREFERRED_GEMINI_FLASH` below.
 //
 // The `gemini-pro-orchestrator*` entries are ROLE models: picking one makes
 // the session run on Antigravity's orchestrator. Since agy 1.5.14, `--settings`
@@ -68,7 +56,8 @@ export interface FallbackModelDef {
  * Kept as a VALUE, not as a choice: persisted `runtime-overrides.json` layers
  * and old transcripts still name it, and both `resolveModelSlug` and
  * `toCliWarmupModel` rewrite those ids onto `PREFERRED_GEMINI_HYDROGEN`.
- * No default reaches for it any more.
+ * A caller may only ever SELECT it after confirming the live catalog still
+ * advertises it — see the guard in `features/image/prompt.ts`.
  */
 export const PREFERRED_GEMINI_FLASH = 'gemini-3.8-flash'
 
@@ -99,7 +88,7 @@ export const PREFERRED_CLAUDE_OPUS = 'claude-opus-5-5'
 export const PREFERRED_OPENAI = 'gpt-oss-120b-medium'
 
 /**
- * Offline/signed-out lineup. Mirrors `agy models` (agy 1.5.20) —
+ * Offline/signed-out lineup. Mirrors `agy models` (agy 1.5.25) —
  * same ids, same effort sets, same order.
  */
 export const DEFAULT_FALLBACK_MODELS: readonly FallbackModelDef[] = [

@@ -199,7 +199,7 @@ export const zh = {
   'config.image': '生图',
   'config.imageDesc': 'agy 内置 generate_image；headless 用 dsh-agy-image，与主流程共用账号池，额度/地区失败自动换号',
   'config.imageModel': '生图模型',
-  'config.imageModelDesc': '驱动 generate_image / image-generator 的模型；默认优先 Gemini 4 Hydrogen（免费号回退 Gemini 3.8 Flash）',
+  'config.imageModelDesc': '模型驱动 generate_image / image-generator；默认优先 Gemini 4 Hydrogen（仅当模型目录来自 Gemini 3.x 下线前且仍列出 Flash 时才回退）',
   'config.imageEffort': '生图思考档',
   'config.imageEffortDesc': '生图与看图自检的思考档；默认 medium（均衡画质规划、自检与速度），high/xhigh 耗时更长',
   'config.imageCopy': '复制命令',

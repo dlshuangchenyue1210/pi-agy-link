@@ -48,13 +48,13 @@ Restart Pi (or run `/reload`) after installation.
 ### Select a Model
 
 ```text
-/model agy-link/gemini-3.8-flash
+/model agy-link/gemini-4-hydrogen
 ```
 
 Or run non-interactively:
 
 ```bash
-pi -p --model agy-link/gemini-3.8-flash "Hello"
+pi -p --model agy-link/gemini-4-hydrogen "Hello"
 ```
 
 ### Commands
