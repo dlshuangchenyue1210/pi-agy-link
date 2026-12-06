@@ -30,7 +30,11 @@ export function msg(role: 'user' | 'assistant' | 'system', text: string): Messag
 }
 
 export function makeAdapter(cfgOverrides: Partial<PluginConfig> = {}, deps: Partial<AgyAdapterDeps> = {}) {
-  const cfg: PluginConfig = { ...defaultConfig(), permissionMode: 'plan', timeoutMs: 20_000, ...cfgOverrides }
+  // `slimPromptRules` ships as `true` and prepends the [Execution Guardrails]
+  // block to every non-aux prompt. That block is orthogonal to what these
+  // fixtures exercise (prompt assembly, continuation, budgets), so it is off by
+  // default here and tests that care about it opt back in via cfgOverrides.
+  const cfg: PluginConfig = { ...defaultConfig(), permissionMode: 'plan', timeoutMs: 20_000, slimPromptRules: false, ...cfgOverrides }
   const store = new SessionStore(join(workDir, 'sessions.json'))
   const catalog = new ModelCatalog(
     async () => { throw new Error('no discovery in tests') },

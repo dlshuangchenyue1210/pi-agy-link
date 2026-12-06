@@ -904,17 +904,20 @@ test('defaultPoolDir recovers when home directory is inside an isolated account 
     // An explicit home always wins: accounts spawned inside an isolated
     // HOME must resolve to that home, not the parent process's state dir.
     process.env.DSH_STATE_DIR = '/tmp/some-other-state'
+    // A home redirected into the LEGACY `.dsh` pool path still recovers the
+    // real home; the pool itself now lives under `.pi/agent` (the package was
+    // renamed from dsh-agy-link to pi-agy-link).
     assert.equal(
       defaultPoolDir('C:\\Users\\kybco\\.dsh\\agy-accounts\\acc_1793341113485_51ytc'),
-      join('C:\\Users\\kybco', '.dsh', 'agy-accounts'),
+      join('C:\\Users\\kybco', '.pi', 'agent', 'agy-accounts'),
     )
     assert.equal(
       defaultPoolDir('/home/user/.dsh/agy-accounts/acc_1793341113485_51ytc'),
-      join('/home/user', '.dsh', 'agy-accounts'),
+      join('/home/user', '.pi', 'agent', 'agy-accounts'),
     )
     assert.equal(
       defaultPoolDir('C:\\Users\\kybco'),
-      join('C:\\Users\\kybco', '.dsh', 'agy-accounts'),
+      join('C:\\Users\\kybco', '.pi', 'agent', 'agy-accounts'),
     )
     // With no explicit home the host's state dir is authoritative.
     assert.equal(defaultPoolDir(), join('/tmp/some-other-state', 'agy-accounts'))

@@ -213,7 +213,11 @@ function parseRawMediaUri(raw: string): string | null {
       if (decoded === null) return null;
       p = decoded;
       if (IS_WIN) {
-        if (/^\/[A-Za-z]:/.test(p)) p = p.slice(1);
+        // `file://` carries whatever slash count the producer used, and callers
+        // do emit `file:////`. Strip the entire leading run before looking for a
+        // drive letter: leaving one slash behind turns `//C:` into `/C:`, which
+        // resolves against the current drive root and never matches the file.
+        if (/^\/+[A-Za-z]:/.test(p)) p = p.replace(/^\/+/, '');
         else if (p.startsWith('wsl.localhost/')) p = '\\\\' + p.replace(/\//g, '\\');
         else if (p.startsWith('/wsl.localhost/')) p = '\\\\' + p.slice(1).replace(/\//g, '\\');
       } else if (!p.startsWith('/') && /^(Users|home|private|tmp|var|opt|Applications)\//.test(p)) {

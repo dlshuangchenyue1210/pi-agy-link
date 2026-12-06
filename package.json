@@ -22,7 +22,8 @@
     ".": "./dist/pi-extension.js",
     "./package.json": "./package.json",
     "./icon": "./assets/icon.svg",
-    "./icon.svg": "./assets/icon.svg"
+    "./icon.svg": "./assets/icon.svg",
+    "./locale/*.json": "./locale/*.json"
   },
   "peerDependencies": {
     "@deepseek-ai/cordis": "*",
@@ -75,6 +76,7 @@
     "dist/mcp-sanitize.mjs",
     "dist/plugins/agy-rehydrate",
     "assets/icon.svg",
+    "locale",
     "README.md",
     "LICENSE",
     "CHANGELOG.md"

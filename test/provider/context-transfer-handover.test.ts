@@ -478,7 +478,9 @@ test('issue #207: finalizeAttempt detects parseModelNotRecognized on Err.PROCESS
 
 test('route hints qualify only advertised collisions and preserve the leading slash', async () => {
   await withTempDshHome(async dir => {
-    const cfg = { ...defaultConfig(), mcpBridge: true }
+    // `slimPromptRules` is off so the assertions compare the bare route hint
+    // instead of the [Execution Guardrails] preamble that ships by default.
+    const cfg = { ...defaultConfig(), mcpBridge: true, slimPromptRules: false }
     const ctx = makeCallCtx('routing', dir, cfg)
     const makePrompt = async (names: string[], bridgeServer?: string) => (await buildPromptPlan({
       bridgeServer, options: { messages: [msg('user', '/plan')], model: 'test', provider: 'antigravity',
